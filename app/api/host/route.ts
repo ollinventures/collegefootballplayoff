@@ -18,7 +18,9 @@ export async function POST(req: NextRequest) {
   if (body.action === "ping") return NextResponse.json({ ok: true });
 
   if (body.action === "reset") {
-    await store.reset(Boolean(body.keepPlayers));
+    const keep = Boolean(body.keepPlayers);
+    const old = keep ? await store.ensureCore() : null;
+    await store.reset(keep, old?.code);
     return NextResponse.json({ ok: true });
   }
 

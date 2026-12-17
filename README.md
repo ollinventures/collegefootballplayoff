@@ -2,13 +2,15 @@
 
 Everyone scans a QR code, gets a playoff team, and argues for it. The room votes on each matchup and the winners advance through the real 12-team bracket.
 
-## Pages
+## How it works (Kahoot style)
 
 | URL | Who uses it | What it does |
 | --- | --- | --- |
-| `/screen` | Projector | Join QR + player names in the lobby, then the bracket, live matchup, pitch timer, vote count, results, champion |
-| `/play` | Everyone's phone | Join, see your team, stats and talking points, matchup comparison, vote, bracket, all 12 teams (searchable) |
-| `/host` | You (laptop or phone) | PIN protected controls: start, advance each stage, pick winners, settings, ESPN QR link, undo, reset |
+| `/screen` | The TV | Shows a 4-digit game code and a QR code, then the bracket, live matchup, pitch timer, vote count, results and champion. Host controls live here too. |
+| `/play` | Everyone's phone | Enter the game code and a name, get a team. Stats, matchup comparison, voting, bracket, all 12 teams. Scanning the QR fills in the code automatically. |
+| `/host` | Optional second device | Full settings: ESPN link, pitch time, move or remove players, reset. |
+
+**Host controls on the TV:** open `/screen` on the TV's computer. Click the small lock in the bottom left (or press `h`), enter your PIN once, and the control bar appears. After that, the **space bar** triggers the main button (start, next stage, close voting, the leading team advances), so you can run the whole game from a keyboard or clicker. Press `h` to hide or show the bar.
 
 ## Deploy on Vercel (about 5 minutes)
 
@@ -22,9 +24,9 @@ Without the Redis variables the app falls back to in-memory state. That works fo
 
 ## Running the event
 
-1. Open `/screen` on the projector. The lobby shows the join QR. Open `/host`, enter your PIN, and paste your ESPN bracket group invite link into Settings. It appears as a second QR on the lobby screen.
-2. People scan and enter their name. Teams are handed out round-robin from a shuffled order, so 28 people means every team gets 2 or 3 reps. Late joiners are fine.
-3. Tap **Start tournament**, then **Pitch it** on a matchup. For each game the host taps through: Start Team A pitch, Start Team B pitch, Open voting, Close voting and reveal, then pick the winner (the vote leader is highlighted; ties are your call).
+1. Open `/host` once on any device, enter your PIN, and paste your ESPN bracket group invite link into Settings. Then open `/screen` on the TV. The lobby shows the game code, the join QR, and the ESPN QR.
+2. People scan (or go to the site's `/play` page and type the code) and enter their name. A full reset creates a new game code; resetting the bracket but keeping players keeps the same code. Teams are handed out round-robin from a shuffled order, so 28 people means every team gets 2 or 3 reps. Late joiners are fine.
+3. Press space (or click) to **Start tournament**, then the next matchup. For each game you step through: first pitch, second pitch, open voting, close voting and reveal, then the winner (the vote leader is the main button; ties are your call).
 4. Pitchers are drawn at random from each team's players, favoring whoever has pitched least. **Redraw pitchers** before the pitch starts if someone is missing.
 5. All 11 games run live. If you ever run short on time, **Coin flip** on a game resolves it instantly.
 6. **Show bracket** or **Show join QR** on the host page forces the projector to that view. **Undo last result** steps back one game.

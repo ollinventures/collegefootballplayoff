@@ -13,9 +13,10 @@ export default function Host() {
   const [checking, setChecking] = useState(true);
   const [msg, setMsg] = useState("");
   const [pickem, setPickem] = useState("");
+  const [gift, setGift] = useState("");
   const [secs, setSecs] = useState("90");
   const origin = useOrigin();
-  const { state, now, refresh } = useGame(null, 1200);
+  const { state, now, refresh } = useGame(null, 1200, true);
 
   useEffect(() => {
     const saved = localStorage.getItem("cfp_pin") || "";
@@ -29,9 +30,10 @@ export default function Host() {
   useEffect(() => {
     if (state) {
       setPickem((p) => p || state.pickemUrl);
+      setGift((g) => g || state.giftUrl);
       setSecs((s) => (document.activeElement?.id === "secs" ? s : String(state.settings.pitchSeconds)));
     }
-  }, [state?.pickemUrl, state?.settings.pitchSeconds]);
+  }, [state?.pickemUrl, state?.giftUrl, state?.settings.pitchSeconds]);
 
   async function act(body: Record<string, unknown>) {
     const r = await post("/api/host", { pin, ...body });
@@ -88,6 +90,7 @@ export default function Host() {
         <h1>Host controls</h1>
         <div className="row">
           <a className="btn sm" href="/screen" target="_blank">Open screen</a>
+          <span className="pill">Code {state.code}</span>
           <span className="pill">{state.players.length} players</span>
         </div>
       </header>
@@ -177,6 +180,8 @@ export default function Host() {
         <div className="row">
           <input className="input" placeholder="ESPN bracket group invite link (shows as a QR)" value={pickem} onChange={(e) => setPickem(e.target.value)} />
           <button className="btn sm" onClick={() => act({ action: "pickem", url: pickem })}>Save</button>
+          <input className="input" placeholder="Amazon gift list link for the hospital (shows as a QR)" value={gift} onChange={(e) => setGift(e.target.value)} />
+          <button className="btn sm" onClick={() => act({ action: "gift", url: gift })}>Save</button>
         </div>
       </section>
 

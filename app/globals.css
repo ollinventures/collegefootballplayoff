@@ -147,7 +147,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .screen-bracket { flex: 1; display: flex; align-items: center; }
 .screen-bracket .bracket { width: 100%; }
 .screen-bracket.small { max-width: 1200px; width: 100%; margin-top: 24px; zoom: 0.6; }
-.corner-qr { position: fixed; right: 24px; bottom: 24px; }
+.corner-qr { position: fixed; right: 24px; bottom: 84px; }
 .roundtag { font-size: 32px; font-weight: 800; color: var(--accent); text-transform: uppercase; letter-spacing: 2px; }
 .arena { display: grid; grid-template-columns: 1fr 520px 1fr; gap: 24px; align-items: stretch; }
 .team-panel { background: var(--panel); border: 4px solid; border-radius: 24px; padding: 24px; text-align: center; opacity: 0.85; transition: all 0.3s; }
@@ -185,3 +185,17 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .arena { grid-template-columns: 1fr; }
   .screen.lobby { flex-direction: column; }
 }
+
+/* game code */
+.codein { text-align: center; font-size: 28px; letter-spacing: 8px; font-weight: 800; }
+.codebox { margin: 12px 0 20px; }
+.codelabel { font-size: 24px; color: var(--muted); text-transform: uppercase; letter-spacing: 4px; }
+.code { font-size: 180px; line-height: 1; font-weight: 900; letter-spacing: 16px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.hostlock { position: fixed; left: 12px; bottom: 12px; opacity: 0.25; background: var(--panel2); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; z-index: 50; }
+.hostlock:hover { opacity: 1; }
+.hostbar { position: fixed; left: 0; right: 0; bottom: 0; background: #0b1020ee; border-top: 2px solid var(--accent); padding: 10px 16px; z-index: 50; backdrop-filter: blur(6px); }
+.hostbar .row { margin: 0; }
+.hostbar .hint { color: var(--muted); font-size: 13px; }
+.hostbar .grow { flex: 1; }
+.hostbar .btn { font-size: 18px; padding: 12px 18px; }
+.hostbar .btn.sm { font-size: 14px; padding: 8px 12px; }

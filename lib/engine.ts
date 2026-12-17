@@ -2,7 +2,7 @@ import { resolveBracket, playableGames } from "./bracket";
 import { freshCore, type Snapshot } from "./store";
 import type { Core, Current, Player, PublicState, Stage } from "./types";
 
-export function publicState(snap: Snapshot, pid: string | null): PublicState {
+export function publicState(snap: Snapshot, pid: string | null, withCode = false): PublicState {
   const core: Core = snap.core ?? freshCore();
   const players = Object.values(snap.players)
     .sort((a, b) => a.joinedAt - b.joinedAt)
@@ -35,6 +35,7 @@ export function publicState(snap: Snapshot, pid: string | null): PublicState {
   const me = pid ? players.find((p) => p.id === pid) ?? null : null;
   return {
     v: snap.v,
+    code: withCode ? core.code : undefined,
     serverNow: Date.now(),
     phase: core.phase,
     winners: core.winners,
@@ -42,6 +43,7 @@ export function publicState(snap: Snapshot, pid: string | null): PublicState {
     players,
     settings: core.settings,
     pickemUrl: core.pickemUrl,
+    giftUrl: core.giftUrl ?? "",
     screen: core.screen,
     champion: core.champion,
     history: core.history,
@@ -189,8 +191,12 @@ export function applyHostAction(core: Core, players: Player[], body: HostBody): 
       core.pickemUrl = String(body.url || "").trim().slice(0, 500);
       return null;
     }
+    case "gift": {
+      core.giftUrl = String(body.url || "").trim().slice(0, 800);
+      return null;
+    }
     case "screen": {
-      if (!["auto", "bracket", "lobby"].includes(body.screen)) return "Bad screen";
+      if (!["auto", "bracket", "lobby", "pickem"].includes(body.screen)) return "Bad screen";
       core.screen = body.screen;
       return null;
     }

@@ -16,45 +16,56 @@ export async function post(path: string, body: unknown): Promise<{ ok: boolean; 
   }
 }
 
-export function useGame(pid: string | null, intervalMs = 1500) {
+export function useGame(pid: string | null, intervalMs = 1500, withCode = false, enabled = true) {
   const [state, setState] = useState<PublicState | null>(null);
   const [offline, setOffline] = useState(false);
   const offset = useRef(0);
   const vRef = useRef<number | null>(null);
+  const lastV = useRef<number | null>(null);
   const pidRef = useRef<string | null>(pid);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
 
+  const freshNext = useRef(false);
   const fetchOnce = useCallback(async () => {
     try {
       const q = new URLSearchParams();
       if (pidRef.current) q.set("pid", pidRef.current);
+      if (withCode) q.set("screen", "1");
       if (vRef.current !== null) q.set("v", String(vRef.current));
+      if (freshNext.current) { q.set("fresh", "1"); freshNext.current = false; }
       const res = await fetch(`/api/state?${q.toString()}`, { cache: "no-store" });
       const data = await res.json();
       offset.current = data.serverNow - Date.now();
-      if (!data.unchanged) {
+      // Never go backwards: a stale server instance can answer with an older version.
+      const stale = lastV.current !== null && data.v < lastV.current;
+      if (!data.unchanged && !stale) {
         vRef.current = data.v;
+        lastV.current = data.v;
         if (alive.current) setState(data as PublicState);
       }
       if (alive.current) setOffline(false);
     } catch {
       if (alive.current) setOffline(true);
     }
-  }, []);
+  }, [withCode]);
 
   const refresh = useCallback(async () => {
     vRef.current = null;
+    freshNext.current = true;
     await fetchOnce();
   }, [fetchOnce]);
 
   useEffect(() => {
     pidRef.current = pid;
     vRef.current = null;
+    lastV.current = null;
+    setState(null);
   }, [pid]);
 
   useEffect(() => {
     alive.current = true;
+    if (!enabled) return;
     const loop = async () => {
       await fetchOnce();
       if (alive.current) timer.current = setTimeout(loop, intervalMs);
@@ -64,7 +75,7 @@ export function useGame(pid: string | null, intervalMs = 1500) {
       alive.current = false;
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [fetchOnce, intervalMs]);
+  }, [fetchOnce, intervalMs, enabled]);
 
   const now = useCallback(() => Date.now() + offset.current, []);
   return { state, offline, refresh, now };

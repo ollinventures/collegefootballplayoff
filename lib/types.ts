@@ -14,6 +14,7 @@ export type Current = {
 };
 
 export type Core = {
+  code: string;
   phase: "lobby" | "live" | "done";
   order: number[]; // shuffled seed order used for round-robin team assignment
   winners: Winners;
@@ -22,7 +23,8 @@ export type Core = {
   pitchCount: Record<string, number>;
   settings: { pitchSeconds: number };
   pickemUrl: string;
-  screen: "auto" | "bracket" | "lobby";
+  giftUrl: string;
+  screen: "auto" | "bracket" | "lobby" | "pickem";
   champion: number | null;
 };
 
@@ -30,6 +32,8 @@ export type PublicPlayer = { id: string; name: string; teamId: number };
 
 export type PublicState = {
   v: number;
+  code?: string;
+  noRedis?: boolean;
   serverNow: number;
   phase: Core["phase"];
   winners: Winners;
@@ -37,6 +41,7 @@ export type PublicState = {
   players: PublicPlayer[];
   settings: Core["settings"];
   pickemUrl: string;
+  giftUrl: string;
   screen: Core["screen"];
   champion: number | null;
   history: string[];

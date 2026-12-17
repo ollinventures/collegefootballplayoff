@@ -1,3 +1,4 @@
+import { DEFAULT_PICKEM_URL, DEFAULT_GIFT_URL } from "./config";
 import { Redis } from "@upstash/redis";
 import type { Core, Player } from "./types";
 
@@ -10,13 +11,18 @@ export type Snapshot = {
   v: number;
 };
 
-export function freshCore(): Core {
+export function newCode(): string {
+  return String(1000 + Math.floor(Math.random() * 9000));
+}
+
+export function freshCore(code?: string): Core {
   const order = Array.from({ length: 12 }, (_, i) => i + 1);
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
   return {
+    code: code || newCode(),
     phase: "lobby",
     order,
     winners: {},
@@ -24,14 +30,15 @@ export function freshCore(): Core {
     current: null,
     pitchCount: {},
     settings: { pitchSeconds: 90 },
-    pickemUrl: "",
-    screen: "auto",
+    pickemUrl: DEFAULT_PICKEM_URL,
+    giftUrl: DEFAULT_GIFT_URL,
+    screen: "pickem",
     champion: null,
   };
 }
 
 export interface Store {
-  snapshot(): Promise<Snapshot>;
+  snapshot(fresh?: boolean): Promise<Snapshot>;
   ensureCore(): Promise<Core>;
   setCore(core: Core): Promise<void>;
   addPlayer(p: Player): Promise<void>;
@@ -39,7 +46,7 @@ export interface Store {
   getPlayer(id: string): Promise<Player | null>;
   nextSeq(): Promise<number>;
   setVote(gameId: string, pid: string, pick: "a" | "b"): Promise<void>;
-  reset(keepPlayers: boolean): Promise<void>;
+  reset(keepPlayers: boolean, code?: string): Promise<void>;
 }
 
 /* ---------- In-memory store (local dev, or if Redis env vars are missing) ---------- */
@@ -87,9 +94,9 @@ const memoryStore: Store = {
     m.votes[`${gameId}:${pid}`] = pick;
     m.v++;
   },
-  async reset(keepPlayers) {
+  async reset(keepPlayers, code) {
     const m = mem();
-    m.core = freshCore();
+    m.core = freshCore(code);
     m.votes = {};
     if (!keepPlayers) {
       m.players = {};
@@ -106,8 +113,8 @@ function makeRedisStore(redis: Redis): Store {
     cache = null;
   };
   return {
-    async snapshot() {
-      if (cache && Date.now() - cache.at < 600) return cache.snap;
+    async snapshot(fresh?: boolean) {
+      if (!fresh && cache && Date.now() - cache.at < 600) return cache.snap;
       const res = await redis
         .pipeline()
         .get(K.core)
@@ -152,8 +159,8 @@ function makeRedisStore(redis: Redis): Store {
       await redis.pipeline().hset(K.votes, { [`${gameId}:${pid}`]: pick }).incr(K.v).exec();
       bust();
     },
-    async reset(keepPlayers) {
-      const p = redis.pipeline().set(K.core, freshCore()).del(K.votes).incr(K.v);
+    async reset(keepPlayers, code) {
+      const p = redis.pipeline().set(K.core, freshCore(code)).del(K.votes).incr(K.v);
       if (!keepPlayers) p.del(K.players).del(K.seq);
       await p.exec();
       bust();

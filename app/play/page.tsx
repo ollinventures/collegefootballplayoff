@@ -13,12 +13,12 @@ type Tab = "live" | "team" | "bracket" | "teams";
 export default function Play() {
   const [pid, setPid] = useState<string | null>(null);
   const [name, setName] = useState("");
+  const [code, setCode] = useState("");
   const [ready, setReady] = useState(false);
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState("");
   const [tab, setTab] = useState<Tab>("live");
   const [query, setQuery] = useState("");
-  const autoRejoin = useRef(false);
 
   useEffect(() => {
     setPid(localStorage.getItem("cfp_pid"));
@@ -26,13 +26,13 @@ export default function Play() {
     setReady(true);
   }, []);
 
-  const { state, offline, refresh, now } = useGame(ready ? pid : null, 1500);
+  const { state, offline, refresh, now } = useGame(pid, 1500, false, ready);
   const me = state?.me.player ?? null;
 
   async function join(n: string, existing: string | null) {
     setJoining(true);
     setError("");
-    const r = await post("/api/join", { name: n, id: existing });
+    const r = await post("/api/join", { name: n, id: existing, code });
     setJoining(false);
     if (!r.ok) return setError(r.data.error || "Could not join");
     localStorage.setItem("cfp_pid", r.data.player.id);
@@ -42,14 +42,6 @@ export default function Play() {
     setTimeout(refresh, 50);
   }
 
-  // If the host reset the game, quietly rejoin with the saved name
-  useEffect(() => {
-    if (ready && pid && state && !state.me.player && name && !autoRejoin.current) {
-      autoRejoin.current = true;
-      join(name, null).finally(() => setTimeout(() => (autoRejoin.current = false), 3000));
-    }
-  }, [ready, pid, state, name]);
-
   if (!ready || !state) {
     return <main className="wrap center"><p className="sub">Loading{offline ? " (reconnecting...)" : "..."}</p></main>;
   }
@@ -58,7 +50,7 @@ export default function Play() {
     return (
       <main className="wrap center">
         <h1 className="title">CFP Pitch Competition</h1>
-        <p className="sub">Enter your name to get your team.</p>
+        <p className="sub">Enter the game code from the TV and your name to get your team.</p>
         <form
           className="stack"
           onSubmit={(e) => {
@@ -66,8 +58,9 @@ export default function Play() {
             join(name, pid);
           }}
         >
-          <input className="input" placeholder="Your name" value={name} maxLength={24} onChange={(e) => setName(e.target.value)} autoFocus />
-          <button className="btn primary lg" disabled={joining || !name.trim()}>{joining ? "Joining..." : "Join"}</button>
+          <input className="input codein" inputMode="numeric" pattern="[0-9]*" placeholder="Game code" value={code} maxLength={4} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} autoFocus />
+          <input className="input" placeholder="Your name" value={name} maxLength={24} onChange={(e) => setName(e.target.value)}  />
+          <button className="btn primary lg" disabled={joining || !name.trim() || code.length !== 4}>{joining ? "Joining..." : "Join"}</button>
           {error && <p className="err">{error}</p>}
         </form>
       </main>
@@ -167,26 +160,19 @@ function Live({ state, pid, now, refresh, onTeam }: { state: NonNullable<ReturnT
 
   return (
     <>
-      {(iAmA || iAmB) && cur.stage !== "result" && (
-        <div className={`banner ${pitching ? "hot" : ""}`}>
-          {pitching ? "YOU ARE PITCHING NOW" : "YOU ARE A PITCHER FOR THIS MATCHUP"}
-        </div>
-      )}
-      {!iAmA && !iAmB && myTeamPlaying && cur.stage !== "result" && (
-        <div className="banner">Your team is up. Help your pitcher out.</div>
+      {myTeamPlaying && cur.stage !== "result" && (
+        <div className="banner">Your team is up. Decide who comes up to pitch.</div>
       )}
 
       <div className="matchup">
         <div className="side" style={{ borderTopColor: A.color }}>
           <span className="seed" style={{ background: A.color }}>{A.id}</span>
           <strong>{A.name}</strong>
-          <small>Pitcher: {pitcherName(cur.pitcherA)}</small>
         </div>
         <div className="vs">vs</div>
         <div className="side" style={{ borderTopColor: B.color }}>
           <span className="seed" style={{ background: B.color }}>{B.id}</span>
           <strong>{B.name}</strong>
-          <small>Pitcher: {pitcherName(cur.pitcherB)}</small>
         </div>
       </div>
 
@@ -194,7 +180,7 @@ function Live({ state, pid, now, refresh, onTeam }: { state: NonNullable<ReturnT
 
       {(cur.stage === "pitch_a" || cur.stage === "pitch_b") && cur.timerEnd && (
         <>
-          <p className="sub center-text">Now pitching: <b>{(cur.stage === "pitch_a" ? A : B).name}</b> ({pitcherName(cur.stage === "pitch_a" ? cur.pitcherA : cur.pitcherB)})</p>
+          <p className="sub center-text">Now pitching: <b>{(cur.stage === "pitch_a" ? A : B).name}</b></p>
           <Countdown endMs={cur.timerEnd} totalSec={cur.timerTotal ?? 90} now={now} />
         </>
       )}

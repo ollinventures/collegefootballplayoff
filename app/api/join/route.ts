@@ -10,6 +10,7 @@ export async function POST(req: NextRequest) {
   if (!name) return NextResponse.json({ error: "Enter your name" }, { status: 400 });
 
   const core = await store.ensureCore();
+  const code = String(body.code || "").trim();
 
   // Rejoin: keep the same team, allow renaming
   if (body.id) {
@@ -20,6 +21,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ player: updated });
     }
   }
+
+  if (code !== core.code) return NextResponse.json({ error: "Wrong game code. Check the TV." }, { status: 400 });
 
   const id = crypto.randomUUID().slice(0, 8);
   const seq = await store.nextSeq();
